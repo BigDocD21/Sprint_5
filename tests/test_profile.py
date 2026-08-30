@@ -1,73 +1,29 @@
 import pytest
-import time
-from selenium import webdriver
-from selenium.webdriver.chrome.service import Service
-from webdriver_manager.chrome import ChromeDriverManager
-from selenium.webdriver.common.by import By
 from selenium.webdriver.support import expected_conditions as EC
 from selenium.webdriver.support.ui import WebDriverWait
+from helpers import safe_click, perform_login, perform_registration, wait_for_visible
+from constants import BASE_URL, generate_unique_email, generate_unique_password
+from locators import Locators
 
-
-BASE_URL = "https://stellarburgers.education-services.ru"
-
-TEST_EMAIL = "test_user_123@ya.ru"
-TEST_PASSWORD = "123456"
-WAIT_TIMEOUT = 15
-
-
-LOCATORS = {
-
-    "link_cabinet": "a[href='/account']",
-    
-
-    "input_email": "input[type='text'][name='name']",
-    
-
-    "input_password": "input[type='password']",
-    
-
-    "btn_submit": "button.button_button__33qZ0",
-    
-    "check_logged_in": "a[href='/account']"
-}
-
-
-def test_transition_to_personal_cabinet_and_login():
-
-    options = webdriver.ChromeOptions()
-    options.add_argument("--start-maximized")
-    
-    driver = webdriver.Chrome(service=Service(ChromeDriverManager().install()), options=options)
-    wait = WebDriverWait(driver, WAIT_TIMEOUT)
-    
-    try:
-
-        driver.get(BASE_URL)
-        print(" Главная страница загружена")
+class TestLoginFlow:
+    def test_transition_to_personal_cabinet_and_login(self, driver):
         
-        cabinet_link = wait.until(EC.element_to_be_clickable((By.CSS_SELECTOR, LOCATORS["link_cabinet"])))
-        cabinet_link.click()
-        print(" Клик по ссылке «Личный Кабинет» выполнен. Переход на форму входа...")
-        
-        time.sleep(1)
+        email = generate_unique_email()
+        password = generate_unique_password()
+        name = "Дима"
 
-
-        email_field = wait.until(EC.element_to_be_clickable((By.CSS_SELECTOR, LOCATORS["input_email"])))
-        email_field.clear()
-        email_field.send_keys(TEST_EMAIL)
+        driver.get(f"{BASE_URL}/register")
         
-        password_field = wait.until(EC.element_to_be_clickable((By.CSS_SELECTOR, LOCATORS["input_password"])))
-        password_field.clear()
-        password_field.send_keys(TEST_PASSWORD)
+        perform_registration(driver, name, email, password)
         
-        submit_btn = wait.until(EC.element_to_be_clickable((By.CSS_SELECTOR, LOCATORS["btn_submit"])))
-        submit_btn.click()
-        print(" Данные введены, кнопка «Войти» нажата")
+        wait = WebDriverWait(driver, 15)
         
-        success_element = wait.until(EC.visibility_of_element_located((By.CSS_SELECTOR, LOCATORS["check_logged_in"])))
+        wait.until(lambda d: d.current_url.endswith("/login"))
         
-        print(f" Тест пройден! Успешный вход. Элемент проверки найден: {success_element.text}")
-
-    finally:
-        driver.quit()
-        print(" Браузер закрыт. Тест завершен.")
+        perform_login(driver, email, password)
+        
+        profile_element = wait_for_visible(driver, Locators.Login.CHECK_LOGGED_IN)
+        assert profile_element.is_displayed(), f"Пользователь не авторизован после входа. Email: {email}"
+        
+        header_element = wait_for_visible(driver, Locators.Tabs.HEADER_TITLE)
+        assert header_element.is_displayed(), "Заголовок страницы не отображается"
