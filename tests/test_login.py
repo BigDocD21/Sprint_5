@@ -1,4 +1,3 @@
-# tests/test_login.py
 import pytest
 from helpers import safe_click, perform_login, wait_for_visible
 from constants import BASE_URL, generate_unique_email, generate_unique_password

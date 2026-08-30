@@ -1,4 +1,3 @@
-# tests/test_registration_negative.py
 import pytest
 from helpers import perform_registration, wait_for_visible, safe_click
 from constants import BASE_URL, generate_unique_email
